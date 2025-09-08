@@ -117,6 +117,9 @@
     border-radius: 3px;
     top: 12px;
     cursor: pointer;
+    /* クリック領域を拡大 */
+    padding: 8px 0;
+    margin-top: -8px;
   }
 
   .range-progress {
@@ -125,6 +128,7 @@
     background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
     border-radius: 3px;
     top: 12px;
+    pointer-events: none; /* プログレスバーはクリックを通過させる */
   }
 
   input[type="range"] {
@@ -1088,6 +1092,27 @@ function setupRangeSlider(type, min, max, step) {
   // トラッククリックでハンドル移動
   track.addEventListener('click', function(e) {
     const rect = this.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    const value = min + (max - min) * percent;
+    
+    // クリック位置に近い方のハンドルを移動
+    const minVal = parseInt(minSlider.value);
+    const maxVal = parseInt(maxSlider.value);
+    const distToMin = Math.abs(value - minVal);
+    const distToMax = Math.abs(value - maxVal);
+    
+    if (distToMin < distToMax) {
+      minSlider.value = Math.min(value, maxVal);
+    } else {
+      maxSlider.value = Math.max(value, minVal);
+    }
+    
+    updateSlider();
+  });
+  
+  // プログレスバーもクリック可能にする（内側の領域）
+  progress.addEventListener('click', function(e) {
+    const rect = track.getBoundingClientRect();
     const percent = (e.clientX - rect.left) / rect.width;
     const value = min + (max - min) * percent;
     
