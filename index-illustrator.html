@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ショッピングモール フロアマップ（イラストレーター版）</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body { 
+    font-family: 'Noto Sans JP', system-ui, -apple-system, sans-serif; 
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 30px;
+    text-align: center;
+  }
+
+  .header h1 {
+    font-size: 2.5em;
+    margin-bottom: 10px;
+  }
+
+  .toolbar { 
+    display: flex; 
+    gap: 20px; 
+    align-items: center; 
+    padding: 30px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    flex-wrap: wrap;
+  }
+
+  input[type="text"] { 
+    flex: 1;
+    min-width: 200px;
+    padding: 12px 20px;
+    border: 2px solid #dee2e6;
+    border-radius: 10px;
+    font-size: 16px;
+    transition: all 0.3s;
+  }
+
+  input[type="text"]:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  }
+
+  button { 
+    padding: 12px 30px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-search {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+
+  .btn-search:hover {
+    transform: translateY(-2px);
+  }
+
+  .btn-clear {
+    background: #6c757d;
+    color: white;
+  }
+
+  .btn-clear:hover {
+    background: #5a6268;
+  }
+
+  .btn-debug {
+    background: #495057;
+    color: white;
+  }
+
+  .info-panel {
+    padding: 20px 30px;
+    background: #e8f4fd;
+    border-left: 4px solid #667eea;
+    margin: 0 30px 20px;
+    border-radius: 5px;
+  }
+
+  .info-panel h3 {
+    color: #667eea;
+    margin-bottom: 10px;
+  }
+
+  .store-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .store-item {
+    padding: 8px 15px;
+    background: white;
+    border-radius: 5px;
+    border: 1px solid #dee2e6;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .store-item:hover {
+    background: #667eea;
+    color: white;
+    transform: translateX(5px);
+  }
+
+  .map-wrap { 
+    max-width: 1200px; 
+    margin: 0 auto 30px;
+    padding: 30px;
+    background: white;
+  }
+
+  svg { 
+    width: 100%; 
+    height: auto; 
+    display: block; 
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+  }
+
+  /* パスとレクトのスタイル（通常時） */
+  path[id^="area-"], rect[id^="area-"] {
+    fill: #ffffff;
+    stroke: transparent;
+    stroke-width: 0;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+
+  /* hover で軽く反応 */
+  path[id^="area-"]:hover, rect[id^="area-"]:hover { 
+    fill: rgba(102, 126, 234, 0.3);
+    stroke: #667eea;
+    stroke-width: 2;
+  }
+
+  /* 選択時の塗り */
+  path[id^="area-"].selected, rect[id^="area-"].selected {
+    fill: rgba(255, 215, 0, 0.7) !important;
+    stroke: #ff6b6b;
+    stroke-width: 2.5;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  /* デバッグモード */
+  .debug path[id^="area-"], .debug rect[id^="area-"] {
+    stroke: rgba(255, 0, 0, 0.3);
+    stroke-width: 1;
+  }
+
+  .debug .area-label {
+    display: block;
+  }
+
+  .area-label {
+    display: none;
+    font-size: 12px;
+    fill: #ff0000;
+    font-weight: bold;
+    pointer-events: none;
+    text-anchor: middle;
+  }
+
+  .result { 
+    margin-top: 8px; 
+    color: #495057; 
+    font-size: 0.95em;
+  }
+
+  .tooltip {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.9);
+    color: white;
+    padding: 10px 15px;
+    border-radius: 5px;
+    font-size: 14px;
+    pointer-events: none;
+    z-index: 1000;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🏬 ショッピングモール フロアマップ</h1>
+    <p>店舗ID検索システム（イラストレーター版）</p>
+  </div>
+
+  <div class="toolbar">
+    <input id="query" type="text" placeholder="店舗IDを入力（例: 1,3 または 1-5）"/>
+    <button id="btnSearch" class="btn-search">🔍 検索</button>
+    <button id="btnClear" class="btn-clear">クリア</button>
+    <button id="btnDebug" class="btn-debug">デバッグ表示</button>
+  </div>
+
+  <div class="info-panel">
+    <h3>📍 検索結果</h3>
+    <div class="result" id="result">検索するとここに結果が表示されます</div>
+    <div class="store-list" id="storeList"></div>
+  </div>
+
+  <div class="map-wrap" id="mapWrap">
+    <!-- SVGを直接埋め込み -->
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+  // 店舗データ（58店舗分）
+  const shopData = {
+    1: { name: "ファッション A", category: "衣料品" },
+    2: { name: "ファッション B", category: "衣料品" },
+    3: { name: "アクセサリー", category: "雑貨" },
+    4: { name: "靴屋", category: "衣料品" },
+    5: { name: "バッグ専門店", category: "雑貨" },
+    6: { name: "スポーツ用品", category: "スポーツ" },
+    7: { name: "書店", category: "書籍" },
+    8: { name: "化粧品", category: "美容" },
+    9: { name: "時計店", category: "雑貨" },
+    10: { name: "眼鏡店", category: "雑貨" },
+    11: { name: "電気店", category: "家電" },
+    12: { name: "携帯ショップ", category: "通信" },
+    13: { name: "フードコート", category: "飲食" },
+    14: { name: "レストラン A", category: "飲食" },
+    15: { name: "カフェ", category: "飲食" },
+    16: { name: "ベーカリー", category: "飲食" },
+    17: { name: "和食店", category: "飲食" },
+    18: { name: "中華料理", category: "飲食" },
+    19: { name: "イタリアン", category: "飲食" },
+    20: { name: "ファストフード", category: "飲食" },
+    21: { name: "アイスクリーム", category: "飲食" },
+    22: { name: "ドラッグストア", category: "薬局" },
+    23: { name: "100円ショップ", category: "雑貨" },
+    24: { name: "文具店", category: "文具" },
+    25: { name: "おもちゃ屋", category: "玩具" },
+    26: { name: "ゲームセンター", category: "娯楽" },
+    27: { name: "CD/DVD", category: "メディア" },
+    28: { name: "楽器店", category: "音楽" },
+    29: { name: "イベントスペース", category: "特設" },
+    30: { name: "スーパーマーケット", category: "食品" },
+    31: { name: "家具店", category: "インテリア" },
+    32: { name: "花屋", category: "植物" },
+    33: { name: "ペットショップ", category: "ペット" },
+    34: { name: "旅行代理店", category: "サービス" },
+    35: { name: "写真館", category: "サービス" },
+    36: { name: "美容室", category: "美容" },
+    37: { name: "ネイルサロン", category: "美容" },
+    38: { name: "キッズファッション", category: "衣料品" },
+    39: { name: "マタニティ", category: "衣料品" },
+    40: { name: "和服店", category: "衣料品" },
+    41: { name: "ジュエリー", category: "宝飾品" },
+    42: { name: "ギフトショップ", category: "雑貨" },
+    43: { name: "インテリア雑貨", category: "インテリア" },
+    44: { name: "映画館", category: "娯楽" },
+    45: { name: "フィットネス", category: "スポーツ" },
+    46: { name: "ボウリング場", category: "娯楽" },
+    47: { name: "カラオケ", category: "娯楽" },
+    48: { name: "マッサージ店", category: "リラクゼーション" },
+    49: { name: "クリニック", category: "医療" },
+    50: { name: "歯科", category: "医療" },
+    51: { name: "ATMコーナー", category: "金融" },
+    52: { name: "保険代理店", category: "金融" },
+    53: { name: "不動産", category: "サービス" },
+    54: { name: "携帯修理", category: "サービス" },
+    55: { name: "クリーニング", category: "サービス" },
+    56: { name: "コンビニ", category: "コンビニ" },
+    57: { name: "宅配受付", category: "サービス" },
+    58: { name: "インフォメーション", category: "案内" }
+  };
+
+  // SVGをロード
+  fetch('svg/image.svg')
+    .then(response => response.text())
+    .then(svgContent => {
+      document.getElementById('mapWrap').innerHTML = svgContent;
+      initMap();
+    });
+
+  function initMap() {
+    const svg = document.querySelector('svg');
+    const result = document.getElementById('result');
+    const storeList = document.getElementById('storeList');
+    const tooltip = document.getElementById('tooltip');
+
+    // デバッグ用ラベルを追加
+    for (let i = 1; i <= 58; i++) {
+      const area = document.getElementById(`area-${String(i).padStart(2, '0')}`);
+      if (area) {
+        const bbox = area.getBBox();
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.classList.add('area-label');
+        label.setAttribute('x', bbox.x + bbox.width / 2);
+        label.setAttribute('y', bbox.y + bbox.height / 2);
+        label.textContent = i;
+        svg.appendChild(label);
+      }
+    }
+
+    // クリックで単一選択
+    svg.addEventListener('click', (e) => {
+      const target = e.target;
+      if (target.id && target.id.startsWith('area-')) {
+        const id = parseInt(target.id.replace('area-', ''));
+        clearSelected();
+        target.classList.add('selected');
+        showResult([id]);
+      }
+    });
+
+    // ホバーでツールチップ
+    svg.addEventListener('mouseover', (e) => {
+      const target = e.target;
+      if (target.id && target.id.startsWith('area-')) {
+        const id = parseInt(target.id.replace('area-', ''));
+        const data = shopData[id];
+        if (data) {
+          tooltip.innerHTML = `
+            <strong>ID: ${id}</strong><br>
+            店舗名: ${data.name}<br>
+            カテゴリ: ${data.category}
+          `;
+          tooltip.style.display = 'block';
+        }
+      }
+    });
+
+    svg.addEventListener('mousemove', (e) => {
+      tooltip.style.left = e.pageX + 15 + 'px';
+      tooltip.style.top = e.pageY - 30 + 'px';
+    });
+
+    svg.addEventListener('mouseout', (e) => {
+      if (e.target.id && e.target.id.startsWith('area-')) {
+        tooltip.style.display = 'none';
+      }
+    });
+
+    // 入力 → ハイライト
+    document.getElementById('btnSearch').addEventListener('click', search);
+    document.getElementById('query').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') search();
+    });
+
+    function search() {
+      const raw = document.getElementById('query').value.trim();
+      const ids = parseIdInput(raw);
+      clearSelected();
+      
+      if (!ids.length) { 
+        result.textContent = '検索キーワードを入力してください'; 
+        storeList.innerHTML = '';
+        return; 
+      }
+
+      let found = [];
+      ids.forEach(id => {
+        const el = document.getElementById(`area-${String(id).padStart(2, '0')}`);
+        if (el && shopData[id]) { 
+          el.classList.add('selected'); 
+          found.push(id);
+        }
+      });
+      
+      showResult(found);
+    }
+
+    function showResult(ids) {
+      if (ids.length === 0) {
+        result.textContent = '該当する店舗が見つかりませんでした';
+        storeList.innerHTML = '';
+        return;
+      }
+
+      result.textContent = `${ids.length}件の店舗が見つかりました：`;
+      storeList.innerHTML = ids.map(id => {
+        const data = shopData[id];
+        return `<div class="store-item" onclick="selectSingle(${id})">
+          ID: ${id} - ${data.name} (${data.category})
+        </div>`;
+      }).join('');
+    }
+
+    window.selectSingle = function(id) {
+      clearSelected();
+      const el = document.getElementById(`area-${String(id).padStart(2, '0')}`);
+      if (el) {
+        el.classList.add('selected');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showResult([id]);
+      }
+    };
+
+    // クリア
+    document.getElementById('btnClear').addEventListener('click', () => {
+      document.getElementById('query').value = '';
+      clearSelected();
+      result.textContent = '検索するとここに結果が表示されます';
+      storeList.innerHTML = '';
+    });
+
+    // デバッグモード切り替え
+    document.getElementById('btnDebug').addEventListener('click', () => {
+      const mapWrap = document.getElementById('mapWrap');
+      mapWrap.classList.toggle('debug');
+    });
+
+    function clearSelected() {
+      svg.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+    }
+
+    // "1,3-5" → [1,3,4,5]
+    function parseIdInput(input) {
+      if (!input) return [];
+      const set = new Set();
+      input.split(',').map(s => s.trim()).forEach(part => {
+        if (!part) return;
+        if (part.includes('-')) {
+          const [a,b] = part.split('-').map(n => parseInt(n,10));
+          if (!Number.isNaN(a) && !Number.isNaN(b)) {
+            const [min,max] = a<b ? [a,b] : [b,a];
+            for (let i=min; i<=max; i++) set.add(i);
+          }
+        } else {
+          const n = parseInt(part,10);
+          if (!Number.isNaN(n)) set.add(n);
+        }
+      });
+      return Array.from(set.values());
+    }
+  }
+</script>
+</body>
+</html>
