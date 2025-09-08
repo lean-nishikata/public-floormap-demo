@@ -116,6 +116,7 @@
     background: #e2e8f0;
     border-radius: 3px;
     top: 12px;
+    cursor: pointer;
   }
 
   .range-progress {
@@ -1082,6 +1083,28 @@ function setupRangeSlider(type, min, max, step) {
   const minDisplay = document.getElementById(`${type}Min`);
   const maxDisplay = document.getElementById(`${type}Max`);
   const progress = document.getElementById(`${type}Progress`);
+  const track = progress.parentElement.querySelector('.range-track');
+
+  // トラッククリックでハンドル移動
+  track.addEventListener('click', function(e) {
+    const rect = this.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    const value = min + (max - min) * percent;
+    
+    // クリック位置に近い方のハンドルを移動
+    const minVal = parseInt(minSlider.value);
+    const maxVal = parseInt(maxSlider.value);
+    const distToMin = Math.abs(value - minVal);
+    const distToMax = Math.abs(value - maxVal);
+    
+    if (distToMin < distToMax) {
+      minSlider.value = Math.min(value, maxVal);
+    } else {
+      maxSlider.value = Math.max(value, minVal);
+    }
+    
+    updateSlider();
+  });
 
   function updateSlider() {
     let minVal = parseInt(minSlider.value);
