@@ -969,7 +969,9 @@ function updateSliderRanges() {
   );
   
   if (filteredShops.length === 0) {
-    // 店舗がない場合はデフォルト値を維持
+    // 店舗がない場合は最小値に設定
+    updateSliderConfig('sales', 0, 100000000);  // 最小範囲に設定
+    updateSliderConfig('efficiency', 0, 1000000);  // 最小範囲に設定
     return;
   }
   
@@ -1201,7 +1203,8 @@ function updateDisplay() {
     let isFiltered = true;
 
     // フィルター適用
-    if (!currentFilters.genres.includes(shop.genre)) {
+    // ジャンルフィルターが0個の場合は全て除外
+    if (currentFilters.genres.length === 0 || !currentFilters.genres.includes(shop.genre)) {
       isFiltered = false;
     }
     if (shop.sales < currentFilters.salesMin || shop.sales > currentFilters.salesMax) {
@@ -1290,7 +1293,9 @@ function updateStats() {
     const shop = shopData[i];
     
     // フィルター適用チェック
-    if (currentFilters.genres.length > 0 && !currentFilters.genres.includes(shop.genre)) continue;
+    // ジャンルフィルターが0個の場合は全て除外、1個以上の場合は選択されたジャンルのみ表示
+    if (currentFilters.genres.length === 0) continue;  // 何も選択されていない場合は除外
+    if (!currentFilters.genres.includes(shop.genre)) continue;  // 選択されていないジャンルは除外
     if (shop.sales < currentFilters.salesMin || shop.sales > currentFilters.salesMax) continue;
     if (shop.efficiency < currentFilters.efficiencyMin || shop.efficiency > currentFilters.efficiencyMax) continue;
 
